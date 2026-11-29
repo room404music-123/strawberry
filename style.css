@@ -198,3 +198,15 @@
 /* Screenshot area: only the in-game phone display, excluding the surrounding game and phone bezel */
 .phone-display{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-radius:24px;background:#211f29}
 .phone-display .phone-screen{flex:1;min-height:0}
+
+/* HIT! phone account posting */
+.phone-sns-compose{background:#fff;border:1px solid #eee9e7;border-radius:12px;padding:12px;margin:0 0 14px}
+.phone-sns-compose textarea{display:block;box-sizing:border-box;width:100%;min-height:76px;margin-top:9px;resize:vertical;border:1px solid #e8e1e8;border-radius:9px;padding:10px;background:#fff;font:12px/1.7 "Noto Sans JP";color:var(--ink)}
+.phone-sns-compose .sns-compose-foot{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.phone-sns-compose .sns-compose-foot small{flex:1;min-width:90px}
+.phone-sns-compose .sns-compose-foot button{border:0;border-radius:8px;padding:8px 13px;background:#51465a;color:white;font:600 10px "Noto Sans JP";cursor:pointer}
+.phone-sns-compose .sns-image-pick{display:inline-block;padding:8px 10px;border-radius:8px;background:#f1edf1;color:#66576b;font:600 10px "Noto Sans JP";cursor:pointer}
+.sns-compose-preview{display:flex;align-items:center;gap:10px;margin-top:9px}
+.sns-compose-preview img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.sns-compose-preview button{border:0;background:transparent;color:#8c7186;font:10px "Noto Sans JP"}
+.phone-sns-feed .sns-post-image{display:block;object-fit:cover;border-radius:9px}
