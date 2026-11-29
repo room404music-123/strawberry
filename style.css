@@ -253,3 +253,9 @@
 .phone-display.phone-night .phone-app-intro h3,.phone-display.phone-night .phone-date b{color:#f4edf7}
 .phone-display.phone-night .phone-settings-card{background:#393441;color:#f5edf8}
 .phone-display.phone-night .phone-settings-card button{background:#4a4352;color:#fff;border-color:#62566a}
+
+/* Phone OS interactions */
+.phone-app-enter{animation:phoneAppIn .22s ease both}@keyframes phoneAppIn{from{opacity:.55;transform:translateX(9px)}to{opacity:1;transform:translateX(0)}}
+.phone-app-grid button{touch-action:pan-y;user-select:none;-webkit-user-select:none}.phone-app-grid button:active .phone-app-icon{transform:scale(.94)}.phone-app-icon{transition:transform .16s ease}
+.phone-switcher-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:0;border-bottom:1px solid #e9e4e9;background:transparent;text-align:left;color:#51465a}.phone-switcher-item span{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#e9e2ed;font-size:17px}.phone-switcher-item b{font-size:10px}.phone-switcher-item small{margin-left:auto;color:#9b929e;font-size:8px}
+.phone-widget{min-height:88px}.phone-widget b{line-height:1.5;overflow-wrap:anywhere}
