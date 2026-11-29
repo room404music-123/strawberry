@@ -58,7 +58,52 @@ function phoneShow(app){phoneApp=app;const screens={home:"phoneHomeScreen",music
 function openPhoneApp(app){phoneOpen();phoneShow(app)}
 function moveLibraryToPhone(){const mount=$("phoneMusicMount");["library","albumLibrary"].forEach(id=>{const el=$(id);if(el)mount.appendChild(el)});const chartMount=$("phoneChartMount"),chart=$("songChart");if(chartMount&&chart)chartMount.appendChild(chart)}
 function renderPhonePhotos(){const gallery=$("phonePhotoGallery"),preview=$("phonePhotoPreview");if(!gallery)return;preview.classList.add("hidden");gallery.classList.remove("hidden");gallery.innerHTML=s.photos.length?s.photos.slice().reverse().map(p=>'<button class="phone-photo-thumb" data-photo="'+snsEscape(p.id)+'"><img src="'+p.data+'" alt="スクリーンショット"><small>'+new Date(p.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</small></button>').join(""):'<div class="phone-empty-photos"><span>▧</span><b>写真はまだありません</b><small>スマホ下部の SCREENSHOT から撮影できます。</small></div>';gallery.querySelectorAll("[data-photo]").forEach(b=>b.onclick=()=>{selectedPhotoId=b.dataset.photo;let p=s.photos.find(x=>x.id===selectedPhotoId);if(!p)return;$("phonePhotoLarge").src=p.data;$("phonePhotoMeta").textContent=new Date(p.at).toLocaleString("ja-JP");gallery.classList.add("hidden");preview.classList.remove("hidden")})}
-async function captureGameScreenshot(){const button=$("phoneScreenshot"),target=document.querySelector(".phone-display");if(typeof window.html2canvas!=="function"||!target){say("スクショ機能を読み込めなかったよ。ページを再読み込みしてね。");return}button.disabled=true;const originalText=button.innerHTML;button.innerHTML="撮影中…";try{const canvas=await window.html2canvas(target,{backgroundColor:"#211f29",scale:Math.min(2,window.devicePixelRatio||1),useCORS:true,allowTaint:false,logging:false,ignoreElements:el=>el.id==="phoneScreenshot"});const max=1400,scale=Math.min(1,max/canvas.width,max/canvas.height),out=document.createElement("canvas");out.width=Math.round(canvas.width*scale);out.height=Math.round(canvas.height*scale);const ctx=out.getContext("2d");if(!ctx)throw new Error("画像を作成できません");ctx.drawImage(canvas,0,0,out.width,out.height);const data=out.toDataURL("image/jpeg",.82);if(!data||data==="data:,")throw new Error("画像データを作成できませんでした");const photo={id:"photo-"+now()+"-"+Math.random().toString(36).slice(2,7),at:now(),data};s.photos.push(photo);s.photos=s.photos.slice(-6);try{save()}catch(err){s.photos=s.photos.filter(p=>p.id!==photo.id);throw new Error("保存容量が足りません。PHOTOSから古い写真を削除してください。")}say("スマホ画面をPHOTOSに保存したよ。");if(phoneApp==="photos")renderPhonePhotos()}catch(err){console.error("スマホ画面スクショ保存エラー",err);say("スクリーンショットを保存できなかったよ。"+(err?.message||""))}finally{button.disabled=false;button.innerHTML=originalText}}
+async function captureGameScreenshot(){
+ const button=$("phoneScreenshot"),target=document.querySelector(".phone-display");
+ if(!target){say("スマホ画面が見つからなかったよ。");return}
+ button.disabled=true;
+ const originalText=button.innerHTML;
+ button.innerHTML="撮影中…";
+ let stage=null;
+ try{
+  if(typeof window.html2canvas!=="function"){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+    script.onload=resolve;script.onerror=()=>reject(new Error("撮影ライブラリを読み込めませんでした"));
+    document.head.appendChild(script);
+   });
+  }
+  const rect=target.getBoundingClientRect();
+  if(!rect.width||!rect.height)throw new Error("スマホ画面のサイズを取得できませんでした");
+  stage=document.createElement("div");
+  Object.assign(stage.style,{position:"fixed",left:"0",top:"0",width:rect.width+"px",height:rect.height+"px",zIndex:"2147483647",overflow:"hidden",pointerEvents:"none",background:"#211f29",transform:"none",opacity:"1",visibility:"visible"});
+  const clone=target.cloneNode(true);
+  clone.querySelectorAll("#phoneScreenshot").forEach(el=>el.remove());
+  Object.assign(clone.style,{position:"absolute",left:"0",top:"0",width:rect.width+"px",height:rect.height+"px",flex:"none",margin:"0",transform:"none",opacity:"1",visibility:"visible",borderRadius:"24px",overflow:"hidden"});
+  stage.appendChild(clone);
+  document.body.appendChild(stage);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const canvas=await window.html2canvas(clone,{backgroundColor:"#211f29",scale:Math.min(2,window.devicePixelRatio||1),useCORS:true,allowTaint:false,logging:false,width:Math.round(rect.width),height:Math.round(rect.height),windowWidth:Math.max(document.documentElement.clientWidth,Math.ceil(rect.width)),windowHeight:Math.max(document.documentElement.clientHeight,Math.ceil(rect.height))});
+  const max=1400,scale=Math.min(1,max/canvas.width,max/canvas.height),out=document.createElement("canvas");
+  out.width=Math.max(1,Math.round(canvas.width*scale));out.height=Math.max(1,Math.round(canvas.height*scale));
+  const ctx=out.getContext("2d");if(!ctx)throw new Error("画像を作成できません");
+  ctx.drawImage(canvas,0,0,out.width,out.height);
+  const data=out.toDataURL("image/jpeg",.88);
+  if(!data||data==="data:,")throw new Error("画像データを作成できませんでした");
+  const photo={id:"photo-"+now()+"-"+Math.random().toString(36).slice(2,7),at:now(),data};
+  s.photos.push(photo);s.photos=s.photos.slice(-6);
+  try{save()}catch(err){s.photos=s.photos.filter(p=>p.id!==photo.id);throw new Error("保存容量が足りません。PHOTOSから古い写真を削除してください。")}
+  say("スマホ画面をPHOTOSに保存したよ。");
+  if(phoneApp==="photos")renderPhonePhotos();
+ }catch(err){
+  console.error("スマホ画面スクショ保存エラー",err);
+  say("スクリーンショットを保存できなかったよ。"+(err?.message||""));
+ }finally{
+  if(stage)stage.remove();
+  button.disabled=false;button.innerHTML=originalText;
+ }
+}
 function initPhone(){moveLibraryToPhone();$("phoneLauncher").onclick=phoneOpen;$("phoneClose").onclick=phoneClose;$("phoneBackdrop").onclick=phoneClose;$("phoneHome").onclick=()=>phoneShow("home");$("phoneDockHome").onclick=()=>phoneShow("home");document.querySelectorAll("[data-phone-app]").forEach(b=>b.onclick=()=>phoneShow(b.dataset.phoneApp));$("phoneScreenshot").onclick=e=>{e.preventDefault();e.stopPropagation();captureGameScreenshot()};$("phonePhotoBack").onclick=renderPhonePhotos;$("phonePhotoDelete").onclick=()=>{s.photos=s.photos.filter(p=>p.id!==selectedPhotoId);selectedPhotoId=null;save();renderPhonePhotos();say("写真を削除したよ。")};const clock=()=>{$("phoneClock").textContent=new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});$("phoneDate").textContent=new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}).toUpperCase()};clock();setInterval(clock,30000)}
 
 function initBgm(){if(bgmAudio)return bgmAudio;bgmAudio=new Audio("assets/Paperback_Solitude.mp3");bgmAudio.loop=true;bgmAudio.preload="auto";bgmAudio.volume=effectiveBgmVolume();bgmAudio.addEventListener("error",()=>{const el=$("bgmStatus");if(el)el.textContent="BGM読み込みエラー："+(bgmAudio.error?.message||bgmAudio.error?.code||"不明");});bgmAudio.addEventListener("playing",()=>{const el=$("bgmStatus");if(el)el.textContent="Paperback Solitude · 再生中"});bgmAudio.addEventListener("waiting",()=>{const el=$("bgmStatus");if(el)el.textContent="BGM読み込み中…"});bgmAudio.addEventListener("pause",()=>{const el=$("bgmStatus");if(el&&bgmEnabled)el.textContent="BGM一時停止中"});return bgmAudio}
