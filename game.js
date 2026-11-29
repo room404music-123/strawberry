@@ -66,7 +66,7 @@ const PHONE_PREF_KEY=KEY+"-phone-prefs";
 const phoneDefaults={theme:"light",wallpaper:"lavender",brightness:100,order:["music","photos","camera","sns","notes","wallet","activity","settings"],recent:[]};
 function readPhonePrefs(){try{const saved=JSON.parse(localStorage.getItem(PHONE_PREF_KEY)||"{}");return {...phoneDefaults,...saved,order:[...new Set([...(Array.isArray(saved.order)?saved.order:[]),...phoneDefaults.order])]}}catch{return {...phoneDefaults,order:phoneDefaults.order.slice()}}}
 let phonePrefs=readPhonePrefs();
-const phoneAppNames={home:"HOME",music:"MUSIC",chart:"CHART",photos:"PHOTOS",camera:"CAMERA",sns:"HIT! SOCIAL",settings:"SETTINGS",notes:"NOTES",wallet:"WALLET",activity:"ACTIVITY",diary:"DIARY",minigame:"GAMES",weather:"WEATHER"};
+const phoneAppNames={home:"HOME",music:"MUSIC",chart:"CHART",photos:"PHOTOS",camera:"CAMERA",sns:"HIT! SOCIAL",settings:"SETTINGS",notes:"NOTES",wallet:"WALLET",activity:"ACTIVITY",diary:"DIARY",minigame:"GAMES",weather:"WEATHER",calculator:"CALCULATOR",translate:"TRANSLATE",stocks:"MARKET",appstore:"APP DEPOT",compass:"COMPASS",voicememo:"VOICE MEMO"};
 function savePhonePrefs(){localStorage.setItem(PHONE_PREF_KEY,JSON.stringify(phonePrefs))}
 function phoneApplyPrefs(){
  const display=$("phone-display")||document.querySelector(".phone-display");
@@ -148,13 +148,102 @@ function phoneRenderSwitcher(){
  panel.innerHTML='<div class="phone-switcher-head"><b>最近使ったアプリ</b><button id="phoneSwitcherClose">×</button></div>'+(ids.length?ids.map(id=>'<button class="phone-switcher-item" data-switch-app="'+id+'"><span>'+({music:"♫",photos:"▧",camera:"◉",sns:"◎",settings:"⚙",chart:"▥",notes:"✎",wallet:"¥",activity:"◷",diary:"▤",minigame:"🎮",weather:"☀"}[id]||"▣")+'</span><b>'+phoneAppNames[id]+'</b><small>開く</small></button>').join(""):'<p>まだアプリを使っていません。</p>');
  panel.classList.remove("hidden");$("phoneSwitcherClose").onclick=()=>panel.classList.add("hidden");panel.querySelectorAll("[data-switch-app]").forEach(b=>b.onclick=()=>{panel.classList.add("hidden");phoneShow(b.dataset.switchApp)})
 }
+
+// Additional native-style phone utilities
+let phoneCalcValue="0",phoneCalcStored=null,phoneCalcOperator=null,phoneCalcFresh=false;
+function phoneInitCalculator(){
+ const display=$("phoneCalcDisplay");if(!display)return;display.textContent=phoneCalcValue;
+ document.querySelectorAll("[data-calc]").forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound="1";btn.onclick=()=>{
+  const key=btn.dataset.calc;
+  if(key==="AC"){phoneCalcValue="0";phoneCalcStored=null;phoneCalcOperator=null;phoneCalcFresh=false}
+  else if(key==="DEL"){phoneCalcValue=phoneCalcValue.length>1?phoneCalcValue.slice(0,-1):"0"}
+  else if(key==="%"){phoneCalcValue=String(Number(phoneCalcValue)/100)}
+  else if(key==="±"){phoneCalcValue=String(-Number(phoneCalcValue))}
+  else if(["+","-","×","÷"].includes(key)){phoneCalcStored=Number(phoneCalcValue);phoneCalcOperator=key;phoneCalcFresh=true}
+  else if(key==="="){if(phoneCalcOperator&&phoneCalcStored!==null){const a=phoneCalcStored,b=Number(phoneCalcValue);let n=phoneCalcOperator==="+"?a+b:phoneCalcOperator==="-"?a-b:phoneCalcOperator==="×"?a*b:b===0?NaN:a/b;phoneCalcValue=Number.isFinite(n)?String(Number(n.toPrecision(10))):"エラー";phoneCalcStored=null;phoneCalcOperator=null;phoneCalcFresh=true}}
+  else if(key==="."){if(phoneCalcFresh){phoneCalcValue="0.";phoneCalcFresh=false}else if(!phoneCalcValue.includes("."))phoneCalcValue+="."}
+  else {if(phoneCalcFresh||phoneCalcValue==="0"||phoneCalcValue==="エラー")phoneCalcValue=key;else if(phoneCalcValue.length<14)phoneCalcValue+=key;phoneCalcFresh=false}
+  display.textContent=phoneCalcValue;
+ }});
+}
+const PHONE_PHRASES_JA={"こんにちは":"Hello","おはよう":"Good morning","こんばんは":"Good evening","ありがとう":"Thank you","ありがとうございます":"Thank you very much","ごめんなさい":"I'm sorry","お願いします":"Please","よろしくお願いします":"Nice to meet you","元気ですか？":"How are you?","元気です":"I'm fine","またね":"See you","さようなら":"Goodbye","おやすみ":"Good night","頑張って":"Good luck","大好き":"I love it","音楽":"Music","歌":"Song","友達":"Friend","学校":"School","今日はいい天気ですね":"It's a beautiful day today.","これはいくらですか？":"How much is this?","トイレはどこですか？":"Where is the restroom?"};
+const PHONE_PHRASES_EN=Object.fromEntries(Object.entries(PHONE_PHRASES_JA).map(([a,b])=>[b.toLowerCase(),a]));
+function phoneTranslate(){
+ const direction=$("phoneTranslateDirection").value,input=$("phoneTranslateInput").value.trim(),out=$("phoneTranslateOutput");if(!input){out.textContent="文章を入力してください。";return}
+ const dict=direction==="ja-en"?PHONE_PHRASES_JA:PHONE_PHRASES_EN;
+ const exact=dict[input]||dict[input.toLowerCase()];
+ if(exact){out.textContent=exact;return}
+ const words=input.split(/([\s,.!?、。]+)/),translated=words.map(w=>dict[w]||dict[w.toLowerCase()]||w).join("");
+ out.textContent=translated===input?"この文章は収録フレーズにありません。短いフレーズや単語を試してね。":translated;
+}
+function phoneInitTranslator(){
+ $("phoneTranslateButton").onclick=phoneTranslate;
+ $("phoneTranslateSwap").onclick=()=>{const out=$("phoneTranslateOutput").textContent;if(!out||out.startsWith("この文章")||out.startsWith("ここに"))return;$("phoneTranslateInput").value=out;$("phoneTranslateDirection").value=$("phoneTranslateDirection").value==="ja-en"?"en-ja":"ja-en";$("phoneTranslateOutput").textContent="入力を入れ替えました。"};
+}
+const PHONE_STOCKS=[{id:"starlight",name:"Starlight Records",code:"SLR",price:1280},{id:"melody",name:"Melody Works",code:"MDW",price:860},{id:"pixel",name:"Pixel Note",code:"PNT",price:1540},{id:"citrus",name:"Citrus Media",code:"CTM",price:620},{id:"orbit",name:"Orbit Stage",code:"ORB",price:2100}];
+function phoneRenderStocks(){
+ const key=KEY+"-phone-stocks";let market;try{market=JSON.parse(localStorage.getItem(key)||"null")}catch{}
+ const day=new Date().toLocaleDateString("sv-SE");
+ if(!market||market.day!==day){const previous=market?.stocks||PHONE_STOCKS.map(x=>({...x}));market={day,stocks:previous.map(x=>({...x,previous:x.price,price:Math.max(80,Math.round(x.price*(1+(Math.random()-.48)*.065)))}))};localStorage.setItem(key,JSON.stringify(market))}
+ const avg=market.stocks.reduce((a,x)=>a+x.price,0)/market.stocks.length,prev=market.stocks.reduce((a,x)=>a+(x.previous||x.price),0)/market.stocks.length,pct=(avg/prev-1)*100;
+ $("phoneMarketIndex").textContent=avg.toLocaleString("ja-JP",{maximumFractionDigits:2});
+ $("phoneMarketChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";$("phoneMarketChange").className=pct>=0?"positive":"negative";
+ $("phoneStocksList").innerHTML=market.stocks.map(x=>{const change=(x.price/(x.previous||x.price)-1)*100;return '<article class="phone-stock-row"><div><b>'+x.name+'</b><small>'+x.code+'</small></div><strong>¥'+x.price.toLocaleString("ja-JP")+'</strong><span class="'+(change>=0?"positive":"negative")+'">'+(change>=0?"+":"")+change.toFixed(2)+"%</span></article>"}).join("");
+}
+const PHONE_STORE_APPS=[["calculator","CALCULATOR","電卓","計算をすばやく。","＋"],["translate","TRANSLATE","翻訳","よく使うフレーズを翻訳。","文"],["stocks","MARKET","株価","架空企業のマーケットをチェック。","↗"],["compass","COMPASS","コンパス","端末の向きから方角を確認。","⌖"],["voicememo","VOICE MEMO","ボイスメモ","声やアイデアを録音して保存。","◉"],["diary","DIARY","日記帳","毎日の記録を残そう。","▤"],["minigame","GAMES","ミニゲーム","短いゲームで気分転換。","▣"],["weather","WEATHER","天気","ゲーム内の街の天気。","☀"]];
+function phoneRenderAppStore(){
+ $("phoneStoreCatalog").innerHTML=PHONE_STORE_APPS.map(x=>'<article class="phone-store-app"><span>'+x[4]+'</span><div><b>'+x[1]+'</b><small>'+x[2]+' · '+x[3]+'</small></div><button type="button" data-store-open="'+x[0]+'">開く</button></article>').join("");
+ $("phoneStoreCatalog").querySelectorAll("[data-store-open]").forEach(b=>b.onclick=()=>phoneShow(b.dataset.storeOpen));
+}
+let phoneCompassListening=false;
+function phoneCompassHandler(e){
+ let heading=null;if(typeof e.webkitCompassHeading==="number")heading=e.webkitCompassHeading;else if(e.alpha!==null&&e.alpha!==undefined)heading=(360-e.alpha)%360;
+ if(heading===null||!Number.isFinite(heading))return;
+ heading=(heading+360)%360;$("phoneCompassNeedle").style.transform="rotate("+heading+"deg)";
+ $("phoneCompassDegree").textContent=Math.round(heading)+"°";
+ $("phoneCompassDirection").textContent=["北","北東","東","南東","南","南西","西","北西"][Math.round(heading/45)%8];
+ $("phoneCompassStatus").textContent="方位センサーに接続中";
+}
+async function phoneInitCompass(){
+ if(phoneCompassListening)return;
+ $("phoneCompassEnable").onclick=async()=>{
+  try{if(typeof DeviceOrientationEvent==="undefined"){ $("phoneCompassStatus").textContent="この端末・ブラウザは方位センサーに対応していません。";return}
+   if(typeof DeviceOrientationEvent.requestPermission==="function"){const permission=await DeviceOrientationEvent.requestPermission();if(permission!=="granted")throw new Error("センサーの使用が許可されませんでした")}
+   window.addEventListener("deviceorientation",phoneCompassHandler,true);phoneCompassListening=true;$("phoneCompassStatus").textContent="端末を水平にして向きを確認してください。";
+  }catch(e){$("phoneCompassStatus").textContent=e.message||"コンパスを起動できませんでした。"}
+ };
+}
+const PHONE_MEMO_KEY=KEY+"-phone-memos";let phoneRecorder=null,phoneRecordStarted=0,phoneRecordTimer=null,phoneMemoChunks=[];
+function phoneReadMemos(){try{const a=JSON.parse(localStorage.getItem(PHONE_MEMO_KEY)||"[]");return Array.isArray(a)?a:[]}catch{return []}}
+function phoneRenderMemos(){
+ const list=$("phoneMemoList"),items=phoneReadMemos();$("phoneMemoCount").textContent=items.length+" 件";
+ list.innerHTML=items.length?items.slice().reverse().map(x=>'<article class="phone-memo-item"><div><b>'+snsEscape(x.name)+'</b><small>'+new Date(x.at).toLocaleString("ja-JP")+' · '+x.duration+'秒</small></div><audio controls preload="none" src="'+x.data+'"></audio><button type="button" data-memo-delete="'+x.id+'">削除</button></article>').join(""):'<p class="phone-notification-empty">録音はまだありません。</p>';
+ list.querySelectorAll("[data-memo-delete]").forEach(b=>b.onclick=()=>{localStorage.setItem(PHONE_MEMO_KEY,JSON.stringify(phoneReadMemos().filter(x=>x.id!==b.dataset.memoDelete)));phoneRenderMemos()});
+}
+async function phoneInitVoiceMemo(){
+ phoneRenderMemos();
+ $("phoneRecordStart").onclick=async()=>{
+  if(phoneRecorder&&phoneRecorder.state==="recording")return;
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){$("phoneRecorderHint").textContent="このブラウザでは録音に対応していません。";return}
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});phoneMemoChunks=[];phoneRecorder=new MediaRecorder(stream);phoneRecordStarted=Date.now();
+   phoneRecorder.ondataavailable=e=>{if(e.data.size)phoneMemoChunks.push(e.data)};
+   phoneRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(phoneMemoChunks,{type:phoneRecorder.mimeType||"audio/webm"});if(!blob.size)return;
+    const reader=new FileReader();reader.onload=()=>{const items=phoneReadMemos();items.push({id:"memo-"+Date.now(),name:"ボイスメモ "+(items.length+1),at:Date.now(),duration:Math.max(1,Math.round((Date.now()-phoneRecordStarted)/1000)),data:reader.result});try{localStorage.setItem(PHONE_MEMO_KEY,JSON.stringify(items.slice(-12)));$("phoneRecorderStatus").textContent="録音を保存しました";phoneRenderMemos()}catch(e){$("phoneRecorderStatus").textContent="保存容量が足りません。古い録音を削除してください。"}};reader.readAsDataURL(blob);
+   };
+   phoneRecorder.start();$("phoneRecordStart").disabled=true;$("phoneRecordStop").disabled=false;$("phoneRecorderStatus").textContent="録音中…";
+   phoneRecordTimer=setInterval(()=>{const sec=Math.floor((Date.now()-phoneRecordStarted)/1000);$("phoneRecorderTime").textContent=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")},250);
+  }catch(e){$("phoneRecorderStatus").textContent="マイクを使用できませんでした。許可設定を確認してください。"}
+ };
+ $("phoneRecordStop").onclick=()=>{if(phoneRecorder&&phoneRecorder.state==="recording"){phoneRecorder.stop();clearInterval(phoneRecordTimer);$("phoneRecordStart").disabled=false;$("phoneRecordStop").disabled=true}};
+}
+
 function phoneShow(app){
- phoneApp=app;const screens={home:"phoneHomeScreen",music:"phoneMusicScreen",chart:"phoneChartScreen",photos:"phonePhotosScreen",camera:"phoneCameraScreen",sns:"phoneSnsScreen",settings:"phoneSettingsScreen",notes:"phoneNotesScreen",wallet:"phoneWalletScreen",activity:"phoneActivityScreen",diary:"phoneDiaryScreen",minigame:"phoneMiniGameScreen",weather:"phoneWeatherScreen"};
+ phoneApp=app;const screens={home:"phoneHomeScreen",music:"phoneMusicScreen",chart:"phoneChartScreen",photos:"phonePhotosScreen",camera:"phoneCameraScreen",sns:"phoneSnsScreen",settings:"phoneSettingsScreen",notes:"phoneNotesScreen",wallet:"phoneWalletScreen",activity:"phoneActivityScreen",diary:"phoneDiaryScreen",minigame:"phoneMiniGameScreen",weather:"phoneWeatherScreen",calculator:"phoneCalculatorScreen",translate:"phoneTranslateScreen",stocks:"phoneStocksScreen",appstore:"phoneAppStoreScreen",compass:"phoneCompassScreen",voicememo:"phoneVoiceMemoScreen"};
  Object.values(screens).forEach(id=>$(id).classList.add("hidden"));$(screens[app]||screens.home).classList.remove("hidden");
  $("phoneAppTitle").textContent=phoneAppNames[app]||"HOME";$("phoneHome").style.visibility=app==="home"?"hidden":"visible";
  $("phoneSwitcherPanel").classList.add("hidden");$("phoneQuickPanel").classList.add("hidden");
  if(app!=="home"){phonePrefs.recent=[app,...phonePrefs.recent.filter(x=>x!==app)].slice(0,6);savePhonePrefs()}
- if(app==="music")render();if(app==="chart")renderChart();if(app==="sns")renderSNS();if(app==="photos")renderPhonePhotos();if(app==="wallet")phoneRenderWallet();if(app==="activity")phoneRenderActivity();if(app==="notes")phoneRenderNotes();if(app==="diary")phoneRenderDiary();if(app==="minigame")phoneInitMiniGames();if(app==="weather")phoneRenderWeather();
+ if(app==="music")render();if(app==="chart")renderChart();if(app==="sns")renderSNS();if(app==="photos")renderPhonePhotos();if(app==="wallet")phoneRenderWallet();if(app==="activity")phoneRenderActivity();if(app==="notes")phoneRenderNotes();if(app==="diary")phoneRenderDiary();if(app==="minigame")phoneInitMiniGames();if(app==="weather")phoneRenderWeather();if(app==="calculator")phoneInitCalculator();if(app==="translate")phoneInitTranslator();if(app==="stocks")phoneRenderStocks();if(app==="appstore")phoneRenderAppStore();if(app==="compass")phoneInitCompass();if(app==="voicememo")phoneInitVoiceMemo();
  if(app==="home"){phoneRenderHomeOrder();const latest=s.logs?.[0];const widget=document.querySelector(".phone-widget");if(widget){widget.innerHTML='<small>RECENT ACTIVITY</small><b>'+snsEscape(latest?.m||"ふたりの活動を始めよう")+'</b><span>ONE MORE HIT! · ACTIVITY LOG</span>'}}
  phoneApplyPrefs();
  const active=$(screens[app]||screens.home);active.classList.remove("phone-app-enter");void active.offsetWidth;active.classList.add("phone-app-enter")
@@ -232,7 +321,7 @@ function initPhoneGestures(){
   else if(e.key==="Backspace"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")){phoneShow("home");e.preventDefault()}
  });
 }
-function initPhone(){moveLibraryToPhone();$("snsAccount").onchange=renderSNSComposer;$("snsComposeSubmit").onclick=submitSNSPost;$("snsPhotoPickOpen").onclick=()=>{const picker=$("snsPhotoPicker");picker.classList.add("picker-open");renderSNSPhotoPicker()};$("snsComposeImageRemove").onclick=()=>{snsComposePhotoId=null;updateSNSImagePreview()};$("snsSearchInput").oninput=e=>{snsSearchTerm=e.target.value.trim();renderSNS()};$("snsProfileClear").onclick=()=>{snsProfileFilter="";$("snsProfileClear").classList.add("hidden");renderSNS()};document.querySelectorAll("[data-sns-filter]").forEach(b=>b.onclick=()=>{snsFeedMode=b.dataset.snsFilter;snsProfileFilter="";$("snsProfileClear").classList.add("hidden");renderSNS()});renderSNSComposer();updateSNSImagePreview();$("phoneLauncher").onclick=phoneOpen;$("phoneClose").onclick=phoneClose;$("phoneBackdrop").onclick=phoneClose;$("phoneHome").onclick=()=>phoneShow("home");$("phoneDockHome").onclick=()=>phoneShow("home");$("phoneAppSwitcher").onclick=phoneRenderSwitcher;$("phoneStatusToggle").onclick=()=>{const panel=$("phoneQuickPanel");panel.classList.toggle("hidden");if(!panel.classList.contains("hidden"))phoneRenderNotifications()};$("phoneQuickClose").onclick=()=>$("phoneQuickPanel").classList.add("hidden");$("phoneThemeToggle").onclick=phoneToggleTheme;$("phoneThemeToggleSettings").onclick=phoneToggleTheme;$("phoneWallpaperToggle").onclick=()=>phoneSetWallpaper(({lavender:"peach",peach:"night",night:"lavender"})[phonePrefs.wallpaper]);$("phoneBrightness").oninput=e=>phoneSetBrightness(e.target.value);$("phoneBrightnessSettings").oninput=e=>phoneSetBrightness(e.target.value);document.querySelectorAll("[data-phone-wallpaper]").forEach(b=>b.onclick=()=>phoneSetWallpaper(b.dataset.phoneWallpaper));$("phoneResetLayout").onclick=()=>{phonePrefs.order=phoneDefaults.order.slice();savePhonePrefs();phoneRenderHomeOrder()};phoneApplyPrefs();phoneRenderHomeOrder();initPhoneGestures();document.querySelectorAll("[data-phone-app]").forEach(b=>b.onclick=()=>phoneShow(b.dataset.phoneApp));$("phoneScreenshot").onclick=e=>{e.preventDefault();e.stopPropagation();captureGameScreenshot()};$("phonePhotoBack").onclick=renderPhonePhotos;$("phonePhotoDelete").onclick=()=>{s.photos=s.photos.filter(p=>p.id!==selectedPhotoId);selectedPhotoId=null;if(snsComposePhotoId&&!s.photos.some(p=>p.id===snsComposePhotoId)){snsComposePhotoId=null;updateSNSImagePreview()}save();renderPhonePhotos();say("写真を削除したよ。")};const clock=()=>{$("phoneClock").textContent=new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});$("phoneDate").textContent=new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}).toUpperCase()};clock();setInterval(clock,30000)}
+function initPhone(){moveLibraryToPhone();$("snsAccount").onchange=renderSNSComposer;$("snsComposeSubmit").onclick=submitSNSPost;$("snsPhotoPickOpen").onclick=()=>{const picker=$("snsPhotoPicker");picker.classList.add("picker-open");renderSNSPhotoPicker()};$("snsComposeImageRemove").onclick=()=>{snsComposePhotoId=null;updateSNSImagePreview()};$("snsSearchInput").oninput=e=>{snsSearchTerm=e.target.value.trim();renderSNS()};$("snsProfileClear").onclick=()=>{snsProfileFilter="";$("snsProfileClear").classList.add("hidden");renderSNS()};document.querySelectorAll("[data-sns-filter]").forEach(b=>b.onclick=()=>{snsFeedMode=b.dataset.snsFilter;snsProfileFilter="";$("snsProfileClear").classList.add("hidden");renderSNS()});renderSNSComposer();updateSNSImagePreview();$("phoneLauncher").onclick=phoneOpen;$("phoneClose").onclick=phoneClose;$("phoneBackdrop").onclick=phoneClose;$("phoneHome").onclick=()=>phoneShow("home");$("phoneDockHome").onclick=()=>phoneShow("home");$("phoneAppSwitcher").onclick=phoneRenderSwitcher;$("phoneStatusToggle").onclick=()=>{const panel=$("phoneQuickPanel");panel.classList.toggle("hidden");if(!panel.classList.contains("hidden"))phoneRenderNotifications()};$("phoneQuickClose").onclick=()=>$("phoneQuickPanel").classList.add("hidden");$("phoneThemeToggle").onclick=phoneToggleTheme;$("phoneThemeToggleSettings").onclick=phoneToggleTheme;$("phoneWallpaperToggle").onclick=()=>phoneSetWallpaper(({lavender:"peach",peach:"night",night:"lavender"})[phonePrefs.wallpaper]);$("phoneBrightness").oninput=e=>phoneSetBrightness(e.target.value);$("phoneBrightnessSettings").oninput=e=>phoneSetBrightness(e.target.value);document.querySelectorAll("[data-phone-wallpaper]").forEach(b=>b.onclick=()=>phoneSetWallpaper(b.dataset.phoneWallpaper));$("phoneResetLayout").onclick=()=>{phonePrefs.order=phoneDefaults.order.slice();savePhonePrefs();phoneRenderHomeOrder()};phoneApplyPrefs();phoneRenderHomeOrder();initPhoneGestures();document.querySelectorAll("[data-phone-app]").forEach(b=>b.onclick=()=>phoneShow(b.dataset.phoneApp));$("phoneScreenshot").onclick=e=>{e.preventDefault();e.stopPropagation();captureGameScreenshot()};$("phonePhotoBack").onclick=renderPhonePhotos;$("phonePhotoDelete").onclick=()=>{s.photos=s.photos.filter(p=>p.id!==selectedPhotoId);selectedPhotoId=null;if(snsComposePhotoId&&!s.photos.some(p=>p.id===snsComposePhotoId)){snsComposePhotoId=null;updateSNSImagePreview()}save();renderPhonePhotos();say("写真を削除したよ。")};initPhoneUtilityApps();const clock=()=>{$("phoneClock").textContent=new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});$("phoneDate").textContent=new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}).toUpperCase()};clock();setInterval(clock,30000)}
 
 function initBgm(){if(bgmAudio)return bgmAudio;bgmAudio=new Audio("assets/Paperback_Solitude.mp3");bgmAudio.loop=true;bgmAudio.preload="auto";bgmAudio.volume=effectiveBgmVolume();bgmAudio.addEventListener("error",()=>{const el=$("bgmStatus");if(el)el.textContent="BGM読み込みエラー："+(bgmAudio.error?.message||bgmAudio.error?.code||"不明");});bgmAudio.addEventListener("playing",()=>{const el=$("bgmStatus");if(el)el.textContent="Paperback Solitude · 再生中"});bgmAudio.addEventListener("waiting",()=>{const el=$("bgmStatus");if(el)el.textContent="BGM読み込み中…"});bgmAudio.addEventListener("pause",()=>{const el=$("bgmStatus");if(el&&bgmEnabled)el.textContent="BGM一時停止中"});return bgmAudio}
 function effectiveBgmVolume(){return Math.max(0,Math.min(1,bgmVolume/100*.05))}
