@@ -63,10 +63,10 @@ let phoneApp="home",selectedPhotoId=null;
 function phoneOpen(){const o=$("phoneOverlay");o.classList.add("open");o.setAttribute("aria-hidden","false");$("phoneLauncher").classList.add("active");phoneShow("home")}
 function phoneClose(){const o=$("phoneOverlay");o.classList.remove("open");o.setAttribute("aria-hidden","true");$("phoneLauncher").classList.remove("active")}
 const PHONE_PREF_KEY=KEY+"-phone-prefs";
-const phoneDefaults={theme:"light",wallpaper:"lavender",brightness:100,order:["music","photos","camera","sns","settings"],recent:[]};
-function readPhonePrefs(){try{return {...phoneDefaults,...JSON.parse(localStorage.getItem(PHONE_PREF_KEY)||"{}")}}catch{return {...phoneDefaults}}}
+const phoneDefaults={theme:"light",wallpaper:"lavender",brightness:100,order:["music","photos","camera","sns","notes","wallet","activity","settings"],recent:[]};
+function readPhonePrefs(){try{const saved=JSON.parse(localStorage.getItem(PHONE_PREF_KEY)||"{}");return {...phoneDefaults,...saved,order:[...new Set([...(Array.isArray(saved.order)?saved.order:[]),...phoneDefaults.order])]}}catch{return {...phoneDefaults,order:phoneDefaults.order.slice()}}}
 let phonePrefs=readPhonePrefs();
-const phoneAppNames={home:"HOME",music:"MUSIC",chart:"CHART",photos:"PHOTOS",camera:"CAMERA",sns:"HIT! SOCIAL",settings:"SETTINGS"};
+const phoneAppNames={home:"HOME",music:"MUSIC",chart:"CHART",photos:"PHOTOS",camera:"CAMERA",sns:"HIT! SOCIAL",settings:"SETTINGS",notes:"NOTES",wallet:"WALLET",activity:"ACTIVITY"};
 function savePhonePrefs(){localStorage.setItem(PHONE_PREF_KEY,JSON.stringify(phonePrefs))}
 function phoneApplyPrefs(){
  const display=$("phone-display")||document.querySelector(".phone-display");
@@ -74,6 +74,26 @@ function phoneApplyPrefs(){
  const screen=document.querySelector(".phone-screen");if(screen)screen.dataset.wallpaper=phonePrefs.wallpaper;
  const a=$("phoneBrightness"),b=$("phoneBrightnessSettings");if(a)a.value=phonePrefs.brightness;if(b)b.value=phonePrefs.brightness;
  $("phoneThemeToggle").textContent=phonePrefs.theme==="night"?"ライトモード":"ナイトモード";
+}
+const PHONE_NOTES_KEY=KEY+"-phone-notes";
+function phoneRenderNotes(){
+ const area=$("phoneNotesText");if(!area)return;
+ area.value=localStorage.getItem(PHONE_NOTES_KEY)||"";
+ $("phoneNotesCount").textContent=area.value.length+" / 5000";
+ $("phoneNotesSaved").textContent="保存済み";
+ area.oninput=()=>{localStorage.setItem(PHONE_NOTES_KEY,area.value);$("phoneNotesCount").textContent=area.value.length+" / 5000";$("phoneNotesSaved").textContent="保存済み"};
+}
+function phoneRenderWallet(){
+ const money=n=>"¥"+Math.floor(Number(n)||0).toLocaleString("ja-JP");
+ $("phoneWalletMoney").textContent=money(s.money);
+ $("phoneWalletFans").textContent=Math.floor(Number(s.fans)||0).toLocaleString("ja-JP");
+ $("phoneWalletReleases").textContent=Math.floor(Number(s.releases)||0).toLocaleString("ja-JP");
+ $("phoneWalletEarned").textContent=money(s.earned);
+}
+function phoneRenderActivity(){
+ const list=$("phoneActivityList");if(!list)return;
+ const logs=s.logs||[];
+ list.innerHTML=logs.length?logs.slice(0,30).map(item=>'<article class="phone-activity-item"><span>✦</span><div><b>'+snsEscape(item.m)+'</b><small>'+new Date(item.at||now()).toLocaleString("ja-JP")+'</small></div></article>').join(""):'<div class="phone-notification-empty">まだ活動履歴はありません。</div>';
 }
 function phoneRenderNotifications(){
  const feed=$("phoneNotificationFeed");if(!feed)return;
@@ -92,16 +112,16 @@ function phoneRenderHomeOrder(){
 function phoneRenderSwitcher(){
  const panel=$("phoneSwitcherPanel");if(!panel)return;
  const ids=[...new Set(phonePrefs.recent.filter(x=>x!=="home"))].slice(0,5);
- panel.innerHTML='<div class="phone-switcher-head"><b>最近使ったアプリ</b><button id="phoneSwitcherClose">×</button></div>'+(ids.length?ids.map(id=>'<button class="phone-switcher-item" data-switch-app="'+id+'"><span>'+({music:"♫",photos:"▧",camera:"◉",sns:"◎",settings:"⚙",chart:"▥"}[id]||"▣")+'</span><b>'+phoneAppNames[id]+'</b><small>開く</small></button>').join(""):'<p>まだアプリを使っていません。</p>');
+ panel.innerHTML='<div class="phone-switcher-head"><b>最近使ったアプリ</b><button id="phoneSwitcherClose">×</button></div>'+(ids.length?ids.map(id=>'<button class="phone-switcher-item" data-switch-app="'+id+'"><span>'+({music:"♫",photos:"▧",camera:"◉",sns:"◎",settings:"⚙",chart:"▥",notes:"✎",wallet:"¥",activity:"◷"}[id]||"▣")+'</span><b>'+phoneAppNames[id]+'</b><small>開く</small></button>').join(""):'<p>まだアプリを使っていません。</p>');
  panel.classList.remove("hidden");$("phoneSwitcherClose").onclick=()=>panel.classList.add("hidden");panel.querySelectorAll("[data-switch-app]").forEach(b=>b.onclick=()=>{panel.classList.add("hidden");phoneShow(b.dataset.switchApp)})
 }
 function phoneShow(app){
- phoneApp=app;const screens={home:"phoneHomeScreen",music:"phoneMusicScreen",chart:"phoneChartScreen",photos:"phonePhotosScreen",camera:"phoneCameraScreen",sns:"phoneSnsScreen",settings:"phoneSettingsScreen"};
+ phoneApp=app;const screens={home:"phoneHomeScreen",music:"phoneMusicScreen",chart:"phoneChartScreen",photos:"phonePhotosScreen",camera:"phoneCameraScreen",sns:"phoneSnsScreen",settings:"phoneSettingsScreen",notes:"phoneNotesScreen",wallet:"phoneWalletScreen",activity:"phoneActivityScreen"};
  Object.values(screens).forEach(id=>$(id).classList.add("hidden"));$(screens[app]||screens.home).classList.remove("hidden");
  $("phoneAppTitle").textContent=phoneAppNames[app]||"HOME";$("phoneHome").style.visibility=app==="home"?"hidden":"visible";
  $("phoneSwitcherPanel").classList.add("hidden");$("phoneQuickPanel").classList.add("hidden");
  if(app!=="home"){phonePrefs.recent=[app,...phonePrefs.recent.filter(x=>x!==app)].slice(0,6);savePhonePrefs()}
- if(app==="music")render();if(app==="chart")renderChart();if(app==="sns")renderSNS();if(app==="photos")renderPhonePhotos();
+ if(app==="music")render();if(app==="chart")renderChart();if(app==="sns")renderSNS();if(app==="photos")renderPhonePhotos();if(app==="wallet")phoneRenderWallet();if(app==="activity")phoneRenderActivity();if(app==="notes")phoneRenderNotes();
  if(app==="home"){phoneRenderHomeOrder();const latest=s.logs?.[0];const widget=document.querySelector(".phone-widget");if(widget){widget.innerHTML='<small>RECENT ACTIVITY</small><b>'+snsEscape(latest?.m||"ふたりの活動を始めよう")+'</b><span>ONE MORE HIT! · ACTIVITY LOG</span>'}}
  phoneApplyPrefs();
  const active=$(screens[app]||screens.home);active.classList.remove("phone-app-enter");void active.offsetWidth;active.classList.add("phone-app-enter")
