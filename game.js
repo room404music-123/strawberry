@@ -66,7 +66,7 @@ const PHONE_PREF_KEY=KEY+"-phone-prefs";
 const phoneDefaults={theme:"light",wallpaper:"lavender",brightness:100,order:["music","photos","camera","sns","notes","wallet","activity","settings"],recent:[]};
 function readPhonePrefs(){try{const saved=JSON.parse(localStorage.getItem(PHONE_PREF_KEY)||"{}");return {...phoneDefaults,...saved,order:[...new Set([...(Array.isArray(saved.order)?saved.order:[]),...phoneDefaults.order])]}}catch{return {...phoneDefaults,order:phoneDefaults.order.slice()}}}
 let phonePrefs=readPhonePrefs();
-const phoneAppNames={home:"HOME",music:"MUSIC",chart:"CHART",photos:"PHOTOS",camera:"CAMERA",sns:"HIT! SOCIAL",settings:"SETTINGS",notes:"NOTES",wallet:"WALLET",activity:"ACTIVITY"};
+const phoneAppNames={home:"HOME",music:"MUSIC",chart:"CHART",photos:"PHOTOS",camera:"CAMERA",sns:"HIT! SOCIAL",settings:"SETTINGS",notes:"NOTES",wallet:"WALLET",activity:"ACTIVITY",diary:"DIARY",minigame:"GAMES",weather:"WEATHER"};
 function savePhonePrefs(){localStorage.setItem(PHONE_PREF_KEY,JSON.stringify(phonePrefs))}
 function phoneApplyPrefs(){
  const display=$("phone-display")||document.querySelector(".phone-display");
@@ -74,6 +74,39 @@ function phoneApplyPrefs(){
  const screen=document.querySelector(".phone-screen");if(screen)screen.dataset.wallpaper=phonePrefs.wallpaper;
  const a=$("phoneBrightness"),b=$("phoneBrightnessSettings");if(a)a.value=phonePrefs.brightness;if(b)b.value=phonePrefs.brightness;
  $("phoneThemeToggle").textContent=phonePrefs.theme==="night"?"ライトモード":"ナイトモード";
+}
+const PHONE_DIARY_KEY=KEY+"-phone-diary";
+function phoneReadDiary(){try{const v=JSON.parse(localStorage.getItem(PHONE_DIARY_KEY)||"[]");return Array.isArray(v)?v:[]}catch{return []}}
+function phoneRenderDiary(){
+ const date=$("phoneDiaryDate"),area=$("phoneDiaryText"),list=$("phoneDiaryEntries");if(!date||!area||!list)return;
+ const today=new Date().toLocaleDateString("sv-SE");date.value=today;
+ const entries=phoneReadDiary();area.value=entries.find(e=>e.date===today)?.text||"";
+ $("phoneDiaryCount").textContent=entries.length+" entries";
+ $("phoneDiaryStatus").textContent="日記はこの端末に保存されます。";
+ list.innerHTML=entries.length?entries.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>'<article class="phone-diary-entry"><b>'+snsEscape(e.date)+'</b><p>'+snsEscape(e.text).replace(/\n/g,"<br>")+'</p><button type="button" data-diary-delete="'+snsEscape(e.date)+'">削除</button></article>').join(""):'<p class="phone-notification-empty">まだ日記はありません。</p>';
+ $("phoneDiarySave").onclick=()=>{const d=date.value,t=area.value.trim();if(!d||!t){$("phoneDiaryStatus").textContent="日付と本文を入力してね。";return}const next=phoneReadDiary().filter(e=>e.date!==d);next.push({date:d,text:t});next.sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem(PHONE_DIARY_KEY,JSON.stringify(next.slice(0,180)));phoneRenderDiary();say("日記を保存したよ。")};
+ list.querySelectorAll("[data-diary-delete]").forEach(btn=>btn.onclick=()=>{localStorage.setItem(PHONE_DIARY_KEY,JSON.stringify(phoneReadDiary().filter(e=>e.date!==btn.dataset.diaryDelete)));phoneRenderDiary()});
+ date.onchange=()=>{area.value=phoneReadDiary().find(e=>e.date===date.value)?.text||""};
+}
+let phoneTapTimer=null,phoneTapActive=false,phoneTapScore=0,phoneMemorySeq=[],phoneMemoryInput=[],phoneMemoryBusy=false,phoneMemoryLevel=1;
+function phoneInitMiniGames(){
+ if($("phoneMiniGameScreen").dataset.ready==="1")return;
+ $("phoneMiniGameScreen").dataset.ready="1";
+ document.querySelectorAll("[data-phone-game]").forEach(btn=>btn.onclick=()=>{document.querySelectorAll("[data-phone-game]").forEach(x=>x.classList.toggle("active",x===btn));$("phoneTapGame").classList.toggle("hidden",btn.dataset.phoneGame!=="tap");$("phoneMemoryGame").classList.toggle("hidden",btn.dataset.phoneGame!=="memory")});
+ $("phoneTapStart").onclick=()=>{if(phoneTapTimer)clearInterval(phoneTapTimer);phoneTapActive=true;phoneTapScore=0;$("phoneTapScore").textContent="0";$("phoneTapTarget").disabled=false;$("phoneTapStart").disabled=true;$("phoneTapMessage").textContent="スタート！連打して！";let left=10;const end=()=>{clearInterval(phoneTapTimer);phoneTapTimer=null;phoneTapActive=false;$("phoneTapTarget").disabled=true;$("phoneTapStart").disabled=false;$("phoneTapTime").textContent="FINISH";$("phoneTapMessage").textContent="結果："+phoneTapScore+" TAP！もう一回挑戦できるよ。"};phoneTapTimer=setInterval(()=>{left=Math.max(0,left-.1);$("phoneTapTime").textContent=left.toFixed(1)+" sec";if(left<=0)end()},100)};
+ $("phoneTapTarget").onclick=()=>{if(!phoneTapActive)return;phoneTapScore++;$("phoneTapScore").textContent=String(phoneTapScore)};
+ $("phoneMemoryStart").onclick=()=>{phoneMemoryLevel=1;phoneMemorySeq=[];phoneMemoryInput=[];phoneMemoryNext()};
+ document.querySelectorAll("[data-memory-cell]").forEach(btn=>btn.onclick=()=>{if(phoneMemoryBusy||!phoneMemorySeq.length)return;phoneMemoryInput.push(Number(btn.dataset.memoryCell));const i=phoneMemoryInput.length-1;if(phoneMemoryInput[i]!==phoneMemorySeq[i]){$("phoneMemoryMessage").textContent="おしい！STARTでもう一度。";phoneMemorySeq=[];return}if(phoneMemoryInput.length===phoneMemorySeq.length){phoneMemoryLevel++;$("phoneMemoryLevel").textContent="LEVEL "+(phoneMemoryLevel-1)+" CLEAR";setTimeout(phoneMemoryNext,500)}});
+}
+function phoneMemoryNext(){
+ phoneMemorySeq.push(Math.floor(Math.random()*4));phoneMemoryInput=[];phoneMemoryBusy=true;$("phoneMemoryMessage").textContent="光る順番を覚えてね。";let i=0;const cells=[...document.querySelectorAll("[data-memory-cell]")];const flash=()=>{cells.forEach(b=>b.classList.remove("lit"));if(i>=phoneMemorySeq.length){phoneMemoryBusy=false;$("phoneMemoryMessage").textContent="同じ順番でタップ！";return}const b=cells[phoneMemorySeq[i++]];b.classList.add("lit");setTimeout(()=>{b.classList.remove("lit");setTimeout(flash,180)},420)};flash();
+}
+const PHONE_WEATHER_TYPES=[["晴れ","☀","よく晴れた一日。お出かけ日和！",0,35,2],["くもり","☁","雲が広がる落ち着いた空。",0,58,3],["雨","☂","傘を忘れずに。足元に気をつけて。",-3,82,4],["晴れ時々くもり","⛅","日差しと雲が入れ替わる天気。",2,48,2],["小雨","🌦","ぱらぱら雨。ゆっくり過ごそう。",-1,76,3],["雪","❄","冷え込む一日。あたたかくしてね。",-7,68,1]];
+function phoneRenderWeather(){
+ const day=new Date().toLocaleDateString("sv-SE");let w;try{w=JSON.parse(localStorage.getItem(KEY+"-phone-weather")||"null")}catch{}
+ if(!w||w.day!==day){const base=PHONE_WEATHER_TYPES[Math.floor(Math.random()*PHONE_WEATHER_TYPES.length)];const temp=14+Math.floor(Math.random()*13)+base[3];w={day,type:base[0],icon:base[1],desc:base[2],temp,humidity:base[4]+Math.floor(Math.random()*9)-4,wind:base[5],feels:temp-Math.floor(Math.random()*3)};localStorage.setItem(KEY+"-phone-weather",JSON.stringify(w))}
+ $("phoneWeatherLocation").textContent=(s.cLocation||"YOUR CITY")+" · "+day;
+ $("phoneWeatherIcon").textContent=w.icon;$("phoneWeatherName").textContent=w.type;$("phoneWeatherTemp").textContent=w.temp+"°";$("phoneWeatherDesc").textContent=w.desc;$("phoneWeatherHumidity").textContent=w.humidity+"%";$("phoneWeatherWind").textContent=w.wind+" m/s";$("phoneWeatherFeels").textContent=w.feels+"°";
 }
 const PHONE_NOTES_KEY=KEY+"-phone-notes";
 function phoneRenderNotes(){
@@ -112,16 +145,16 @@ function phoneRenderHomeOrder(){
 function phoneRenderSwitcher(){
  const panel=$("phoneSwitcherPanel");if(!panel)return;
  const ids=[...new Set(phonePrefs.recent.filter(x=>x!=="home"))].slice(0,5);
- panel.innerHTML='<div class="phone-switcher-head"><b>最近使ったアプリ</b><button id="phoneSwitcherClose">×</button></div>'+(ids.length?ids.map(id=>'<button class="phone-switcher-item" data-switch-app="'+id+'"><span>'+({music:"♫",photos:"▧",camera:"◉",sns:"◎",settings:"⚙",chart:"▥",notes:"✎",wallet:"¥",activity:"◷"}[id]||"▣")+'</span><b>'+phoneAppNames[id]+'</b><small>開く</small></button>').join(""):'<p>まだアプリを使っていません。</p>');
+ panel.innerHTML='<div class="phone-switcher-head"><b>最近使ったアプリ</b><button id="phoneSwitcherClose">×</button></div>'+(ids.length?ids.map(id=>'<button class="phone-switcher-item" data-switch-app="'+id+'"><span>'+({music:"♫",photos:"▧",camera:"◉",sns:"◎",settings:"⚙",chart:"▥",notes:"✎",wallet:"¥",activity:"◷",diary:"▤",minigame:"🎮",weather:"☀"}[id]||"▣")+'</span><b>'+phoneAppNames[id]+'</b><small>開く</small></button>').join(""):'<p>まだアプリを使っていません。</p>');
  panel.classList.remove("hidden");$("phoneSwitcherClose").onclick=()=>panel.classList.add("hidden");panel.querySelectorAll("[data-switch-app]").forEach(b=>b.onclick=()=>{panel.classList.add("hidden");phoneShow(b.dataset.switchApp)})
 }
 function phoneShow(app){
- phoneApp=app;const screens={home:"phoneHomeScreen",music:"phoneMusicScreen",chart:"phoneChartScreen",photos:"phonePhotosScreen",camera:"phoneCameraScreen",sns:"phoneSnsScreen",settings:"phoneSettingsScreen",notes:"phoneNotesScreen",wallet:"phoneWalletScreen",activity:"phoneActivityScreen"};
+ phoneApp=app;const screens={home:"phoneHomeScreen",music:"phoneMusicScreen",chart:"phoneChartScreen",photos:"phonePhotosScreen",camera:"phoneCameraScreen",sns:"phoneSnsScreen",settings:"phoneSettingsScreen",notes:"phoneNotesScreen",wallet:"phoneWalletScreen",activity:"phoneActivityScreen",diary:"phoneDiaryScreen",minigame:"phoneMiniGameScreen",weather:"phoneWeatherScreen"};
  Object.values(screens).forEach(id=>$(id).classList.add("hidden"));$(screens[app]||screens.home).classList.remove("hidden");
  $("phoneAppTitle").textContent=phoneAppNames[app]||"HOME";$("phoneHome").style.visibility=app==="home"?"hidden":"visible";
  $("phoneSwitcherPanel").classList.add("hidden");$("phoneQuickPanel").classList.add("hidden");
  if(app!=="home"){phonePrefs.recent=[app,...phonePrefs.recent.filter(x=>x!==app)].slice(0,6);savePhonePrefs()}
- if(app==="music")render();if(app==="chart")renderChart();if(app==="sns")renderSNS();if(app==="photos")renderPhonePhotos();if(app==="wallet")phoneRenderWallet();if(app==="activity")phoneRenderActivity();if(app==="notes")phoneRenderNotes();
+ if(app==="music")render();if(app==="chart")renderChart();if(app==="sns")renderSNS();if(app==="photos")renderPhonePhotos();if(app==="wallet")phoneRenderWallet();if(app==="activity")phoneRenderActivity();if(app==="notes")phoneRenderNotes();if(app==="diary")phoneRenderDiary();if(app==="minigame")phoneInitMiniGames();if(app==="weather")phoneRenderWeather();
  if(app==="home"){phoneRenderHomeOrder();const latest=s.logs?.[0];const widget=document.querySelector(".phone-widget");if(widget){widget.innerHTML='<small>RECENT ACTIVITY</small><b>'+snsEscape(latest?.m||"ふたりの活動を始めよう")+'</b><span>ONE MORE HIT! · ACTIVITY LOG</span>'}}
  phoneApplyPrefs();
  const active=$(screens[app]||screens.home);active.classList.remove("phone-app-enter");void active.offsetWidth;active.classList.add("phone-app-enter")
