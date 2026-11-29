@@ -210,20 +210,27 @@ async function captureGameScreenshot(){
 }
 function initPhoneGestures(){
  const display=document.querySelector(".phone-display");if(!display)return;
+ // App content owns its own vertical scrolling. Gestures are recognized only
+ // when they begin on the phone's status bar or top bar, never inside an app.
  let start=null;
- display.addEventListener("touchstart",e=>{const t=e.touches[0];start={x:t.clientX,y:t.clientY,at:Date.now(),height:display.getBoundingClientRect().height,target:e.target}},{passive:true});
- display.addEventListener("touchend",e=>{
-  if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;const edge=display.getBoundingClientRect().height-start.y,startTarget=start.target;start=null;
-  if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.15){
-   if(dy<0&&edge<78){phoneShow("home");return}
-   if(dy>0&&startTarget?.closest(".phone-status")){$("phoneQuickPanel").classList.remove("hidden");phoneRenderNotifications();return}if(dy>0&&startTarget?.closest(".phone-topbar")){phoneClose();return}
-  }
-  if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.25){
-   const apps=[...new Set([phoneApp,...phonePrefs.recent.filter(x=>x!=="home")])].filter(x=>x!=="home");
-   if(apps.length>1){const i=apps.indexOf(phoneApp),step=dx<0?1:-1;phoneShow(apps[(i+step+apps.length)%apps.length])}
-  }
+ display.addEventListener("touchstart",e=>{
+  const target=e.target;
+  if(!target?.closest(".phone-status,.phone-topbar")){start=null;return}
+  const t=e.touches[0];start={x:t.clientX,y:t.clientY,target};
  },{passive:true});
- document.addEventListener("keydown",e=>{if(!$("phoneOverlay").classList.contains("open"))return;if(e.key==="Escape"){phoneClose();e.preventDefault()}else if(e.key==="Backspace"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")){phoneShow("home");e.preventDefault()}});
+ display.addEventListener("touchend",e=>{
+  if(!start)return;
+  const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,target=start.target;start=null;
+  if(Math.abs(dy)<45||Math.abs(dy)<Math.abs(dx)*1.2)return;
+  if(dy>0&&target.closest(".phone-status")){
+   $("phoneQuickPanel").classList.remove("hidden");phoneRenderNotifications();
+  }else if(dy>0&&target.closest(".phone-topbar"))phoneClose();
+ },{passive:true});
+ document.addEventListener("keydown",e=>{
+  if(!$("phoneOverlay").classList.contains("open"))return;
+  if(e.key==="Escape"){phoneClose();e.preventDefault()}
+  else if(e.key==="Backspace"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")){phoneShow("home");e.preventDefault()}
+ });
 }
 function initPhone(){moveLibraryToPhone();$("snsAccount").onchange=renderSNSComposer;$("snsComposeSubmit").onclick=submitSNSPost;$("snsPhotoPickOpen").onclick=()=>{const picker=$("snsPhotoPicker");picker.classList.add("picker-open");renderSNSPhotoPicker()};$("snsComposeImageRemove").onclick=()=>{snsComposePhotoId=null;updateSNSImagePreview()};$("snsSearchInput").oninput=e=>{snsSearchTerm=e.target.value.trim();renderSNS()};$("snsProfileClear").onclick=()=>{snsProfileFilter="";$("snsProfileClear").classList.add("hidden");renderSNS()};document.querySelectorAll("[data-sns-filter]").forEach(b=>b.onclick=()=>{snsFeedMode=b.dataset.snsFilter;snsProfileFilter="";$("snsProfileClear").classList.add("hidden");renderSNS()});renderSNSComposer();updateSNSImagePreview();$("phoneLauncher").onclick=phoneOpen;$("phoneClose").onclick=phoneClose;$("phoneBackdrop").onclick=phoneClose;$("phoneHome").onclick=()=>phoneShow("home");$("phoneDockHome").onclick=()=>phoneShow("home");$("phoneAppSwitcher").onclick=phoneRenderSwitcher;$("phoneStatusToggle").onclick=()=>{const panel=$("phoneQuickPanel");panel.classList.toggle("hidden");if(!panel.classList.contains("hidden"))phoneRenderNotifications()};$("phoneQuickClose").onclick=()=>$("phoneQuickPanel").classList.add("hidden");$("phoneThemeToggle").onclick=phoneToggleTheme;$("phoneThemeToggleSettings").onclick=phoneToggleTheme;$("phoneWallpaperToggle").onclick=()=>phoneSetWallpaper(({lavender:"peach",peach:"night",night:"lavender"})[phonePrefs.wallpaper]);$("phoneBrightness").oninput=e=>phoneSetBrightness(e.target.value);$("phoneBrightnessSettings").oninput=e=>phoneSetBrightness(e.target.value);document.querySelectorAll("[data-phone-wallpaper]").forEach(b=>b.onclick=()=>phoneSetWallpaper(b.dataset.phoneWallpaper));$("phoneResetLayout").onclick=()=>{phonePrefs.order=phoneDefaults.order.slice();savePhonePrefs();phoneRenderHomeOrder()};phoneApplyPrefs();phoneRenderHomeOrder();initPhoneGestures();document.querySelectorAll("[data-phone-app]").forEach(b=>b.onclick=()=>phoneShow(b.dataset.phoneApp));$("phoneScreenshot").onclick=e=>{e.preventDefault();e.stopPropagation();captureGameScreenshot()};$("phonePhotoBack").onclick=renderPhonePhotos;$("phonePhotoDelete").onclick=()=>{s.photos=s.photos.filter(p=>p.id!==selectedPhotoId);selectedPhotoId=null;if(snsComposePhotoId&&!s.photos.some(p=>p.id===snsComposePhotoId)){snsComposePhotoId=null;updateSNSImagePreview()}save();renderPhonePhotos();say("写真を削除したよ。")};const clock=()=>{$("phoneClock").textContent=new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});$("phoneDate").textContent=new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}).toUpperCase()};clock();setInterval(clock,30000)}
 
