@@ -513,6 +513,28 @@ $("modeTraining").onclick=()=>{s.idolMode="training";s.iTrainAt=now();s.iIdeaAt=
 $("modeLive").onclick=()=>{if(!s.comboFeature)return;s.idolMode="live";s.liveAt=now();log("アイドルのライブ活動が始まった。");save();render();say("ライブモード開始！")};
 [["policyV","ボーカル"],["policyD","ダンス"],["policyE","表現"]].forEach(([id,v])=>$(id).onclick=()=>{s.lessonPolicy=v;s.iIdeaAt=now();log("レッスン方針を「"+v+"」に設定。");save();render();say(v+"関連のアイデアを探すよ。")});
 $("combineBtn").onclick=()=>{if(!comboUnlocked())return;let c=cPool.find(x=>x[0]===$("comboC").value),i=iPool.find(x=>x[0]===$("comboI").value);if(!c||!i)return;if(s.combos.some(x=>x.c===c[1]&&x.i===i[1])){say("この組み合わせは発見済みだよ。");return}let names=["ふたりの放課後","重なるメロディ","まだ見ぬステージ","雨音のシンフォニー","夢の続きを"];let item={name:rand(names)+" #"+(s.combos.length+1),c:c[1],i:i[1]};s.combos.push(item);log("新しい組み合わせを発見：「"+item.name+"」");save();render();say("新しい組み合わせを発見！")};
+
+// Replayable visual-novel prologue
+const prologueLines=[["","Prologue「もう一度、君と。」"],["","18歳、春。"],["","久しぶりに訪れた街で、二人は偶然再会した。"],["アイドル","……あれ？"],["作曲家","ん？"],["アイドル","えっ、ちょっと待って！"],["作曲家","……なに"],["アイドル","もしかして、久しぶりじゃない！？"],["作曲家","……ああ。久しぶり"],["アイドル","うわー！ 何年ぶり！？"],["作曲家","知らない。三年くらい？"],["アイドル","相変わらず適当だなあ！"],["作曲家","そっちは相変わらずうるさいね"],["アイドル","再会して第一声がそれ！？"],["作曲家","元気そうでよかったって意味"],["アイドル","絶対嘘じゃん！"],["作曲家","バレた？"],["アイドル","もう！"],["作曲家","で、今何してるの？"],["アイドル","私？ アイドル！"],["作曲家","……へえ"],["アイドル","反応薄くない！？"],["作曲家","いや、意外だったから"],["アイドル","意外って何！？ 昔からアイドルになりたいって言ってたじゃん！"],["作曲家","そうだっけ"],["アイドル","そうだよ！ 忘れたの！？"],["作曲家","覚えてるよ。たしか、世界中の人に自分の歌を届けたいんだっけ"],["アイドル","そう！ 覚えてるじゃん！"],["作曲家","で、叶ったの？"],["アイドル","……まだ"],["作曲家","そっか"],["アイドル","今も活動はしてるんだけどね。全然売れてなくてさ。ライブも小さい会場ばっかりだし"],["作曲家","辞めないの？"],["アイドル","辞めないよ"],["作曲家","即答だね"],["アイドル","だって、まだ夢の途中だもん！"],["作曲家","ふーん"],["アイドル","そっちは？ 今何してるの？"],["作曲家","作曲"],["アイドル","えっ！"],["作曲家","声大きい"],["アイドル","作曲！？ 曲作ってるの！？"],["作曲家","うん"],["アイドル","すごいじゃん！"],["作曲家","別に。趣味の延長みたいなものだし"],["アイドル","聴きたい！"],["作曲家","嫌だ"],["アイドル","即答！？"],["作曲家","まだ聴かせる段階じゃない"],["アイドル","えー！ ちょっとくらいいいじゃん！"],["作曲家","完成したらね"],["アイドル","約束だからね！"],["作曲家","約束した覚えはないけど"],["アイドル","今したの！"],["作曲家","強引だなあ"],["アイドル","ねえ、そういえばさ"],["作曲家","なに？"],["アイドル","昔、二人で話したこと覚えてる？"],["作曲家","何の話？"],["アイドル","私がアイドルになって、そっちが曲を作ってくれたらいいねって話！"],["作曲家","……ああ"],["アイドル","覚えてた？"],["作曲家","まあね"],["アイドル","私、今でもあれ覚えてるんだよ"],["作曲家","そう"],["アイドル","いつか本当に一緒にできたらいいなって思ってた"],["作曲家","……今ならできるんじゃない？"],["アイドル","え？"],["作曲家","そっちはアイドルなんでしょ。私は曲を作ってる。それだけじゃない？"],["アイドル","……！"],["作曲家","何か問題ある？"],["アイドル","ない！ ないよ！"],["作曲家","じゃあ、やる？"],["アイドル","やる！！"],["作曲家","声大きいって"],["アイドル","だって嬉しいんだもん！"],["作曲家","はいはい"],["アイドル","ねえねえ！ どんな曲がいいかな！？"],["作曲家","まだ何も決めてない"],["アイドル","じゃあ一緒に考えようよ！"],["作曲家","まずは歌声を聴かせて"],["アイドル","えっ、今！？"],["作曲家","嫌ならいいけど"],["アイドル","歌う！ 歌います！"],["作曲家","別に急かしてないけど"],["アイドル","ちょっと待って、緊張してきた……！"],["作曲家","昔は平気で歌ってたのに"],["アイドル","昔と今は違うの！"],["作曲家","……そっか"],["アイドル","でも、聴いてほしい"],["アイドル","今の私の歌を"],["作曲家","うん"],["作曲家","楽しみにしてる"]];
+let prologueIndex=0;
+function renderPrologue(){
+ const line=prologueLines[prologueIndex];if(!line)return;
+ $("prologueSpeaker").textContent=line[0]||"";
+ $("prologueText").textContent=line[1];
+ $("prologueCount").textContent=(prologueIndex+1)+" / "+prologueLines.length;
+ $("prologuePrev").disabled=prologueIndex===0;
+ $("prologueNext").textContent=prologueIndex===prologueLines.length-1?"閉じる":"次へ　→";
+ $("prologueComposer").classList.toggle("active",line[0]==="作曲家");
+ $("prologueIdol").classList.toggle("active",line[0]==="アイドル");
+ $("prologueStage").classList.toggle("narration",!line[0]);
+}
+function openPrologue(){prologueIndex=0;renderPrologue();$("prologueModal").classList.remove("hidden")}
+$("openPrologue").onclick=openPrologue;
+$("prologuePrev").onclick=()=>{if(prologueIndex>0){prologueIndex--;renderPrologue()}};
+$("prologueNext").onclick=()=>{if(prologueIndex<prologueLines.length-1){prologueIndex++;renderPrologue()}else $("prologueModal").classList.add("hidden")};
+$("prologueClose").onclick=()=>$("prologueModal").classList.add("hidden");
+document.addEventListener("keydown",e=>{if(!$("prologueModal").classList.contains("hidden")&&e.key==="ArrowRight")$("prologueNext").click();else if(!$("prologueModal").classList.contains("hidden")&&e.key==="ArrowLeft")$("prologuePrev").click()});
+
 initPhone();document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>viewTo(b.dataset.view));document.querySelectorAll("[data-sns-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-sns-filter]").forEach(x=>x.classList.toggle("active",x===b));renderSNS()});document.querySelectorAll("[data-office-page]").forEach(b=>b.onclick=()=>officePageTo(b.dataset.officePage));$("settings").onclick=()=>{$("editC").value=s.cName;$("editI").value=s.iName;$("settingsModal").classList.remove("hidden");updateBgmUI()};$("closeSettings").onclick=()=>$("settingsModal").classList.add("hidden");$("saveNames").onclick=()=>{s.cName=$("editC").value.trim()||"作曲家";s.iName=$("editI").value.trim()||"アイドル";$("settingsModal").classList.add("hidden");save();render();say("名前を保存したよ。")};$("reset").onclick=()=>{if(!confirm("セーブデータをリセットする？"))return;localStorage.removeItem(KEY);s=fresh();$("settingsModal").classList.add("hidden");$("names").classList.remove("hidden");render()};
 if(!s.cName||!s.iName){$("composerName").value=s.cName;$("idolName").value=s.iName;$("names").classList.remove("hidden");$("returnModal").classList.add("hidden");localStorage.removeItem(KEY+"-return");localStorage.removeItem(KEY+"-base")}else $("names").classList.add("hidden");
 
