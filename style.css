@@ -218,3 +218,38 @@
 
 /* Original HIT! SOCIAL app mark */
 .hit-social-mark{display:flex;align-items:center;justify-content:center;width:29px;height:29px;border-radius:10px;background:#766482;color:#fff!important;font:900 17px/1 "DM Sans",sans-serif!important;letter-spacing:-2px}.hit-social-mark span{font-size:10px;margin:-13px 0 0 -1px;color:#f6e6bd!important;letter-spacing:0}
+
+/* Expanded phone OS controls */
+.phone-status{width:100%;border:0;background:transparent;cursor:pointer;text-align:left}
+.phone-quick-panel{position:absolute;z-index:20;top:27px;left:10px;right:10px;padding:14px;border-radius:18px;background:#302d39;color:#fff;box-shadow:0 12px 32px #17131d66}
+.phone-quick-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;margin-bottom:12px}
+.phone-quick-head button,.phone-quick-actions button{border:0;border-radius:12px;padding:9px 11px;background:#ffffff20;color:white;font:600 10px "Noto Sans JP"}
+.phone-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.phone-quick-panel label,.phone-settings-card label{display:grid;gap:8px;margin-top:13px;font-size:10px}
+.phone-quick-panel input,.phone-settings-card input{width:100%;accent-color:#c9a8d8}
+.phone-quick-panel p{font-size:8px;color:#c8c0ce;margin:9px 0 0}
+.phone-app-grid button{touch-action:pan-y}
+.phone-app-grid button.drag-over{outline:2px dashed #9c83aa;outline-offset:5px;border-radius:12px}
+.settings-icon{background:linear-gradient(145deg,#9a9aa7,#5f6070)}
+.phone-switcher-panel{position:absolute;z-index:15;left:10px;right:10px;bottom:58px;max-height:65%;overflow:auto;padding:12px;border-radius:18px;background:#302d39;color:white;box-shadow:0 12px 32px #17131d66}
+.phone-switcher-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:10px}
+.phone-switcher-head button{border:0;background:transparent;color:white;font-size:18px}
+.phone-switcher-item{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:0;border-top:1px solid #ffffff18;background:transparent;color:white;text-align:left}
+.phone-switcher-item span{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#ffffff20}
+.phone-switcher-item b{font-size:10px}.phone-switcher-item small{margin-left:auto;color:#c9bfce;font-size:8px}
+.phone-settings-card{display:grid;gap:10px;margin:10px 0;padding:13px;border-radius:13px;background:#fff;color:#574d5c;font-size:11px}
+.phone-settings-card p{margin:0;color:#918994;font-size:9px;line-height:1.6}
+.phone-settings-card button,.phone-wallpaper-options button{border:1px solid #e8e0e9;border-radius:10px;padding:9px;background:#f7f3f8;color:#695b70;font:600 9px "Noto Sans JP"}
+.phone-wallpaper-options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.phone-screen[data-wallpaper="peach"]{background:#fff3ed}
+.phone-screen[data-wallpaper="night"]{background:#24222d}
+.phone-screen[data-wallpaper="night"] .phone-home-screen,.phone-screen[data-wallpaper="night"] .phone-app-screen{color:#eee}
+.phone-screen[data-wallpaper="night"] .phone-date b,.phone-screen[data-wallpaper="night"] .phone-app-intro h3{color:#f0eaf4}
+.phone-screen[data-wallpaper="night"] .phone-widget{background:#393342;color:#fff}
+.phone-screen[data-wallpaper="peach"] .phone-widget{background:linear-gradient(120deg,#ffe1d5,#fff0e5)}
+.phone-display{filter:brightness(var(--phone-brightness,1))}
+.phone-display.phone-night .phone-screen{background:#292631;color:#eee}
+.phone-display.phone-night .phone-app-screen,.phone-display.phone-night .phone-home-screen{color:#eee}
+.phone-display.phone-night .phone-app-intro h3,.phone-display.phone-night .phone-date b{color:#f4edf7}
+.phone-display.phone-night .phone-settings-card{background:#393441;color:#f5edf8}
+.phone-display.phone-night .phone-settings-card button{background:#4a4352;color:#fff;border-color:#62566a}
