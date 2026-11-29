@@ -160,10 +160,10 @@ function initPhoneGestures(){
  let start=null;
  display.addEventListener("touchstart",e=>{const t=e.touches[0];start={x:t.clientX,y:t.clientY,at:Date.now(),height:display.getBoundingClientRect().height,target:e.target}},{passive:true});
  display.addEventListener("touchend",e=>{
-  if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;const edge=display.getBoundingClientRect().height-start.y;start=null;
+  if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;const edge=display.getBoundingClientRect().height-start.y,startTarget=start.target;start=null;
   if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.15){
    if(dy<0&&edge<78){phoneShow("home");return}
-   if(dy>0&&start.target?.closest(".phone-status")){$("phoneQuickPanel").classList.remove("hidden");phoneRenderNotifications();return}if(dy>0&&start.target?.closest(".phone-topbar")){phoneClose();return}
+   if(dy>0&&startTarget?.closest(".phone-status")){$("phoneQuickPanel").classList.remove("hidden");phoneRenderNotifications();return}if(dy>0&&startTarget?.closest(".phone-topbar")){phoneClose();return}
   }
   if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.25){
    const apps=[...new Set([phoneApp,...phonePrefs.recent.filter(x=>x!=="home")])].filter(x=>x!=="home");
