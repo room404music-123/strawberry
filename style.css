@@ -306,3 +306,38 @@
 .intro-actions{display:flex;align-items:center;gap:18px}.story-open{border:1px solid #e5dfe0;background:#fff;border-radius:9px;padding:10px 14px;color:#655b69;font:600 10px "Noto Sans JP";cursor:pointer}
 .prologue-overlay{z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;background:#171521d9}.prologue-modal{width:min(760px,100%);background:#fbfaf9;border-radius:18px;overflow:hidden;box-shadow:0 24px 80px #0005}.prologue-top{height:48px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;background:#292735;color:#fff;font-size:9px;letter-spacing:.15em}.prologue-top button{border:0;background:transparent;color:white;font-size:24px;cursor:pointer}.prologue-stage{height:260px;position:relative;display:flex;align-items:end;justify-content:space-around;overflow:hidden;background:linear-gradient(#dce9f2,#f4e9e4)}.prologue-stage:after{content:"";position:absolute;bottom:0;left:0;right:0;height:55px;background:#c9c5c2;clip-path:polygon(0 35%,100% 0,100% 100%,0 100%)}.prologue-stage.narration{background:linear-gradient(#e5edf3,#f8f4f1)}.prologue-figure{position:relative;z-index:1;width:130px;height:210px;display:flex;align-items:end;justify-content:center;opacity:.35;transition:opacity .2s,transform .2s}.prologue-figure.active{opacity:1;transform:translateY(-4px)}.prologue-figure i{display:block;position:relative;width:76px;height:125px;border-radius:42% 42% 8px 8px;background:#6689b0}.prologue-figure i:before{content:"";position:absolute;width:54px;height:58px;border-radius:50%;background:inherit;top:-48px;left:11px}.prologue-figure i:after{content:none}.idol-figure i{background:#c9859c;height:115px;border-radius:45% 45% 5px 5px}.idol-figure i:after{content:none}.prologue-figure small{position:absolute;bottom:8px;font-size:8px;letter-spacing:.16em;color:#fff;text-shadow:0 1px 4px #333}.prologue-dialogue{min-height:128px;padding:18px 24px 12px;background:#fff}.prologue-dialogue>small{display:block;color:#8b7893;font-size:10px;font-weight:700;margin-bottom:10px}.prologue-dialogue p{font-size:15px;line-height:1.9;margin:0;white-space:pre-wrap}.prologue-controls{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:#fff;border-top:1px solid #f0edeb}.prologue-controls button{border:0;border-radius:8px;padding:10px 16px;background:#292735;color:white;font:600 10px "Noto Sans JP";cursor:pointer}.prologue-controls button:disabled{opacity:.3;cursor:default}.prologue-controls span{font-size:9px;color:#999}.prologue-hint{text-align:center;font-size:8px;color:#aaa;margin:0;padding:0 0 12px;background:#fff}
 @media(max-width:600px){.intro-actions{align-items:flex-end;flex-direction:column;gap:8px}.prologue-stage{height:210px}.prologue-figure{transform:scale(.82);transform-origin:bottom}.prologue-dialogue{min-height:116px;padding:15px 17px}.prologue-dialogue p{font-size:13px}.prologue-controls{padding:10px 14px}}
+
+/* Main story reader */
+.story-open{border:1px solid #e7dfe2;background:#fff;color:#786477;border-radius:9px;padding:10px 14px;font:600 10px "Noto Sans JP";cursor:pointer}
+.story-modal{position:relative;background:#fff;border-radius:17px;width:min(680px,100%);max-height:min(88vh,900px);overflow:auto;padding:22px;box-shadow:0 20px 70px #17151f30}
+.story-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #f0edeb;padding-bottom:14px;margin-bottom:14px}
+.story-head small{font-size:9px;letter-spacing:.16em;color:#a19eaa;font-weight:700}
+.story-head h2{font-size:19px;margin:7px 0 0}
+.story-head>button{border:0;background:#f4f2f1;border-radius:50%;width:32px;height:32px;font-size:20px;cursor:pointer}
+.story-intro{font-size:11px;color:#888;line-height:1.8;margin:0 0 14px}
+.story-chapter-list{display:grid;gap:8px}
+.story-chapter{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:1px solid #eeeae8;border-radius:11px;background:#fff;padding:13px;cursor:pointer;color:#292735}
+.story-chapter.locked{opacity:.55;background:#faf9f8;cursor:not-allowed}
+.story-num{font-size:17px;font-weight:700;color:#b18b9c;font-variant-numeric:tabular-nums}
+.story-chapter-copy{display:grid;gap:4px;flex:1;min-width:0}
+.story-chapter-copy b{font-size:12px}
+.story-chapter-copy small{font-size:9px;color:#999;line-height:1.5}
+.story-status{font-size:9px;color:#8e8490;white-space:nowrap}
+.story-chapter.available .story-status{color:#8c9c8c}
+.story-scene{border:1px solid #f0edeb;border-radius:12px;overflow:hidden}
+.story-figures{height:175px;display:flex;align-items:end;justify-content:space-around;background:linear-gradient(#e6edf2,#f4e9e4);position:relative;overflow:hidden}
+.story-figures:after{content:"";position:absolute;bottom:0;left:0;right:0;height:35px;background:#cbc6c1}
+.story-figure{z-index:1;position:relative;width:120px;height:150px;display:flex;justify-content:center;align-items:end;opacity:.9}
+.story-figure i{display:block;width:58px;height:88px;border-radius:40% 40% 5px 5px;background:#6689b0;position:relative}
+.story-figure i:before{content:"";position:absolute;top:-35px;left:8px;width:42px;height:44px;border-radius:50%;background:inherit}
+.story-figure.idol i{background:#c9859c;height:82px}
+.story-figure small{position:absolute;bottom:5px;color:#fff;text-shadow:0 1px 4px #333;font-size:7px;letter-spacing:.14em}
+.story-dialogue{min-height:125px;padding:20px 22px;background:#fff}
+.story-dialogue>small{font-size:10px;font-weight:700;color:#8b7893;display:block;margin-bottom:10px;min-height:12px}
+.story-dialogue p{font-size:14px;line-height:2;margin:0;white-space:pre-wrap}
+.story-controls{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;background:#fff;border-top:1px solid #f0edeb}
+.story-controls button{border:0;border-radius:8px;padding:10px 15px;background:#292735;color:#fff;font:600 10px "Noto Sans JP";cursor:pointer}
+.story-controls button:disabled{opacity:.3;cursor:default}
+.story-controls span{font-size:9px;color:#999}
+.story-hint{text-align:center;font-size:8px;color:#aaa;margin:0;padding:0 0 12px}
+@media(max-width:600px){.story-modal{padding:15px;max-height:92vh}.story-figures{height:145px}.story-figure{transform:scale(.82);transform-origin:bottom}.story-dialogue{padding:16px;min-height:118px}.story-dialogue p{font-size:13px}.story-controls{padding:10px}.story-chapter{gap:8px;padding:10px}.story-chapter-copy small{font-size:8px}}
